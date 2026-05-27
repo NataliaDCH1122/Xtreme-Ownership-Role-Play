@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Operación Punto Ciego</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-sec: #f7f6f3;
+      --bg-ter: #f0efe9;
+      --bg-warn: #faeeda;
+      --bg-danger: #fcebeb;
+      --bg-success: #eaf3de;
+      --bg-info: #e6f1fb;
+      --text: #1a1a18;
+      --text-sec: #5f5e5a;
+      --text-ter: #888780;
+      --text-warn: #633806;
+      --text-danger: #791f1f;
+      --text-success: #27500a;
+      --text-info: #0c447c;
+      --border: rgba(0,0,0,0.12);
+      --border-sec: rgba(0,0,0,0.22);
+      --border-warn: rgba(186,117,23,0.4);
+      --border-success: rgba(59,109,17,0.35);
+      --border-danger: rgba(163,45,45,0.35);
+      --radius: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --bg-sec: #242422;
+        --bg-ter: #2c2c2a;
+        --bg-warn: #2a1e08;
+        --bg-danger: #241010;
+        --bg-success: #121f08;
+        --bg-info: #0a1828;
+        --text: #f0efe9;
+        --text-sec: #b4b2a9;
+        --text-ter: #888780;
+        --text-warn: #fac775;
+        --text-danger: #f09595;
+        --text-success: #c0dd97;
+        --text-info: #b5d4f4;
+        --border: rgba(255,255,255,0.1);
+        --border-sec: rgba(255,255,255,0.18);
+        --border-warn: rgba(250,199,117,0.3);
+        --border-success: rgba(192,221,151,0.3);
+        --border-danger: rgba(240,149,149,0.3);
+      }
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg-ter);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 1.5rem 1rem;
+    }
+
+    .app {
+      max-width: 620px;
+      margin: 0 auto;
+      background: var(--bg);
+      border-radius: var(--radius-lg);
+      border: 0.5px solid var(--border);
+      padding: 1.75rem 1.5rem 2.5rem;
+    }
+
+    .screen { display: none; }
+
+    /* Typography */
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: var(--radius);
+      background: var(--bg-warn);
+      color: var(--text-warn);
+      margin-bottom: 8px;
+    }
+    .badge.grp { background: var(--bg-success); color: var(--text-success); }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 4px 0 4px;
+      font-family: 'Courier New', monospace;
+      letter-spacing: -.01em;
+    }
+    h2 {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 4px 0 4px;
+      font-family: 'Courier New', monospace;
+    }
+
+    .sub { font-size: 13px; color: var(--text-sec); margin: 0 0 1.75rem; line-height: 1.6; }
+
+    .slbl {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-ter);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin: 0 0 10px;
+      font-family: 'Courier New', monospace;
+    }
+
+    /* Briefing */
+    .brief {
+      background: var(--bg-sec);
+      border-left: 3px solid var(--text-warn);
+      padding: 14px 16px;
+      margin-bottom: 1.5rem;
+    }
+    .brief p { font-size: 13px; color: var(--text); line-height: 1.85; margin: 0 0 10px; }
+    .brief p:last-child { margin: 0; }
+    .brief strong { font-weight: 600; }
+
+    /* Timeline */
+    .tl {
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 1.75rem;
+    }
+    .tl-row {
+      display: flex;
+      gap: 12px;
+      padding: 9px 14px;
+      border-bottom: 0.5px solid var(--border);
+      align-items: flex-start;
+    }
+    .tl-row:last-child { border-bottom: none; }
+    .tl-row.w { background: var(--bg-warn); }
+    .tl-row.d { background: var(--bg-danger); }
+    .tl-t {
+      font-size: 12px;
+      font-weight: 600;
+      font-family: 'Courier New', monospace;
+      min-width: 44px;
+      padding-top: 1px;
+      flex-shrink: 0;
+      color: var(--text-ter);
+    }
+    .tl-row.w .tl-t { color: var(--text-warn); }
+    .tl-row.d .tl-t { color: var(--text-danger); }
+    .tl-e { font-size: 12px; color: var(--text); line-height: 1.55; }
+    .tl-e em { color: var(--text-sec); font-style: normal; }
+
+    /* Character grid */
+    .cgrid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 1.25rem;
+    }
+    .cbtn {
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--bg);
+      transition: background .15s, border-color .15s;
+    }
+    .cbtn:hover { background: var(--bg-sec); }
+    .cav {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0 auto 7px;
+    }
+    .cname { font-size: 11px; font-weight: 600; color: var(--text); line-height: 1.3; margin-bottom: 2px; }
+    .crole { font-size: 10px; color: var(--text-sec); }
+
+    /* Buttons */
+    .sbtn {
+      width: 100%;
+      padding: 13px;
+      border-radius: var(--radius);
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s, filter .15s;
+      background: var(--bg-sec);
+      color: var(--text-sec);
+    }
+    .sbtn:disabled { opacity: .4; cursor: default; }
+    .sbtn:not(:disabled):hover { filter: brightness(1.05); }
+
+    .nbtn {
+      padding: 9px 20px;
+      border-radius: var(--radius);
+      border: 0.5px solid var(--border-sec);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      background: var(--bg);
+      color: var(--text);
+      transition: background .15s;
+    }
+    .nbtn:hover { background: var(--bg-sec); }
+    .nbtn.pri { border: none; color: #fff; }
+    .nbtn:disabled { opacity: .4; cursor: default; }
+
+    /* Individual phase */
+    .char-hdr {
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--bg-sec);
+      border: 0.5px solid var(--border);
+    }
+    .char-av {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      flex-shrink: 0;
+      color: #fff;
+    }
+    .char-name { font-size: 17px; font-weight: 600; color: var(--text); margin: 0 0 2px; }
+    .char-role { font-size: 12px; margin: 0; }
+
+    .ver-box {
+      padding: 14px 16px;
+      margin-bottom: 1rem;
+      border-left: 3px solid;
+      background: var(--bg-sec);
+    }
+    .ver-lbl {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      margin: 0 0 6px;
+      font-family: 'Courier New', monospace;
+    }
+    .ver-txt { font-size: 13px; font-style: italic; line-height: 1.85; margin: 0; color: var(--text); }
+
+    .info-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      background: var(--bg-sec);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-bottom: 1.5rem;
+    }
+    .info-row span { font-size: 12px; color: var(--text-sec); line-height: 1.5; }
+
+    .tag-ind {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      padding: 3px 10px;
+      border-radius: var(--radius);
+      background: var(--bg-info);
+      color: var(--text-info);
+      margin-bottom: 10px;
+    }
+    .tag-grp {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      padding: 3px 10px;
+      border-radius: var(--radius);
+      background: var(--bg-success);
+      color: var(--text-success);
+      margin-bottom: 10px;
+    }
+
+    /* Progress */
+    .prog { display: flex; gap: 4px; margin-bottom: 1.25rem; }
+    .prog-s { flex: 1; height: 3px; border-radius: 999px; background: var(--border); }
+
+    /* Question card */
+    .card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      margin-bottom: 12px;
+    }
+    .q-n { font-size: 11px; color: var(--text-ter); margin: 0 0 8px; font-family: 'Courier New', monospace; }
+    .q-t { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.6; margin: 0 0 14px; }
+
+    textarea {
+      width: 100%;
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--bg-sec);
+      font-family: inherit;
+      resize: vertical;
+      min-height: 90px;
+      line-height: 1.65;
+      transition: border-color .15s, background .15s;
+    }
+    textarea:focus { outline: none; border-color: var(--border-sec); background: var(--bg); }
+
+    .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+
+    /* Synthesis */
+    .ans-card {
+      background: var(--bg-sec);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 8px;
+    }
+    .ans-ql { font-size: 11px; color: var(--text-sec); margin: 0 0 5px; line-height: 1.4; }
+    .ans-t { font-size: 13px; color: var(--text); line-height: 1.65; margin: 0; }
+
+    .lock-box {
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      background: var(--bg-warn);
+      border: 0.5px solid var(--border-warn);
+      margin-top: 1rem;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .lock-box span { font-size: 12px; color: var(--text-warn); line-height: 1.5; font-weight: 600; }
+
+    .divider { border: none; border-top: 0.5px solid var(--border); margin: 1.5rem 0; }
+
+    /* Group phase */
+    .gq { display: flex; gap: 14px; align-items: flex-start; }
+    .gq-n {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-warn);
+      font-family: 'Courier New', monospace;
+      padding-top: 2px;
+      flex-shrink: 0;
+      min-width: 26px;
+    }
+    .gq-t { font-size: 14px; color: var(--text); line-height: 1.65; }
+
+    .commit-wrap {
+      background: var(--bg-success);
+      border: 0.5px solid var(--border-success);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      margin-top: 1.5rem;
+    }
+    .commit-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-success);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin: 0 0 4px;
+      font-family: 'Courier New', monospace;
+    }
+    .commit-sub { font-size: 12px; color: var(--text-success); margin: 0 0 10px; }
+    input[type="text"] {
+      width: 100%;
+      border: 0.5px solid var(--border-success);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      background: var(--bg);
+      color: var(--text);
+    }
+    input[type="text"]:focus { outline: none; }
+
+    .concept {
+      background: var(--bg-sec);
+      border-radius: var(--radius-lg);
+      border: 0.5px solid var(--border);
+      padding: 1.25rem;
+      margin-top: 1.5rem;
+    }
+    .concept p { font-size: 13px; color: var(--text); line-height: 1.85; margin: 0 0 8px; }
+    .concept p:last-child { margin: 0; font-weight: 600; font-size: 14px; }
+    .concept strong { font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SCREEN 1: BRIEFING -->
+  <div id="s-briefing" class="screen">
+    <span class="badge">Clasificado: operativo</span>
+    <h1>Operación Punto Ciego</h1>
+    <p class="sub">Lee el briefing completo. Luego elige tu rol para entrar a la misión.</p>
+
+    <p class="slbl">Briefing de la misión</p>
+    <div class="brief">
+      <p><strong>Objetivo:</strong> extraer al Informante Kilo de la zona de riesgo antes de las 22:00 del 14 de noviembre. Kilo llevaba 6 meses infiltrado en una red de suministro ilegal. Su identidad había sido comprometida parcialmente. Cada hora de retraso aumentaba el riesgo de exposición total.</p>
+      <p>El equipo tenía 8 horas para ejecutar. Los vehículos estaban listos. Las rutas estaban definidas. El canal de comunicación era el Alfa-3. Todo estaba planificado.</p>
+      <p>Resultado: la misión falló. El informante tuvo que ser reubicado de emergencia, comprometiendo meses de trabajo y exponiendo parte del equipo. Ningún herido. Seis versiones distintas de lo que pasó.</p>
+    </div>
+
+    <p class="slbl">Línea de tiempo</p>
+    <div class="tl">
+      <div class="tl-row"><span class="tl-t">14:00</span><span class="tl-e">Mayor Mostaza entrega reporte de ubicación. <em>Todo en orden.</em></span></div>
+      <div class="tl-row w"><span class="tl-t">16:30</span><span class="tl-e">Canal Alfa-3 falla. Sargento Violeta activa canal Bravo-1 y avisa verbalmente a Capitán Verde. <em>No lo escala a mando.</em></span></div>
+      <div class="tl-row w"><span class="tl-t">17:00</span><span class="tl-e">Mayor Mostaza detecta movimiento inusual en el sector. <em>Decide no reportarlo.</em></span></div>
+      <div class="tl-row w"><span class="tl-t">17:45</span><span class="tl-e">Capitán Verde cambia la ruta de acceso por actividad sospechosa. <em>No informa al Comandante Escarlata.</em></span></div>
+      <div class="tl-row w"><span class="tl-t">18:45</span><span class="tl-e">Enlace Índigo recibe alerta automática de movimiento. Sistema la clasifica nivel bajo. <em>No la revisa manualmente.</em></span></div>
+      <div class="tl-row"><span class="tl-t">19:00</span><span class="tl-e">Comandante Escarlata empieza a coordinar una segunda operación. <em>Asume que todo sigue según el plan.</em></span></div>
+      <div class="tl-row w"><span class="tl-t">20:15</span><span class="tl-e">Campo solicita adelantar extracción a 21:00. Teniente Carmesí espera autorización del Comandante. <em>Nunca llega.</em></span></div>
+      <div class="tl-row d"><span class="tl-t">21:40</span><span class="tl-e" style="font-weight:600;">El informante es detectado. La ventana de extracción cerró. Misión fallida.</span></div>
+    </div>
+
+    <p class="slbl">Elige tu personaje</p>
+    <p style="font-size:12px;color:var(--text-sec);margin:-4px 0 12px;line-height:1.5;">Cada persona elige un rol distinto. Una vez dentro, verás solo tu versión de los hechos.</p>
+    <div class="cgrid" id="cgrid"></div>
+    <button class="sbtn" id="sbtn" disabled onclick="startMission()">Selecciona un personaje</button>
+  </div>
+
+  <!-- SCREEN 2: INDIVIDUAL -->
+  <div id="s-individual" class="screen">
+    <div class="char-hdr" id="ind-hdr">
+      <div class="char-av" id="ind-av"></div>
+      <div>
+        <p class="char-name" id="ind-name"></p>
+        <p class="char-role" id="ind-role"></p>
+      </div>
+    </div>
+    <p class="slbl">Tu versión de los hechos</p>
+    <div class="ver-box" id="ver-box">
+      <p class="ver-lbl" id="ver-lbl"></p>
+      <p class="ver-txt" id="ver-txt"></p>
+    </div>
+    <div class="info-row">
+      <i class="ti ti-info-circle" style="font-size:16px;color:var(--text-ter);flex-shrink:0;padding-top:1px;"></i>
+      <span>Esta es tu versión. Los demás tienen la suya. Nadie tiene la historia completa todavía.</span>
+    </div>
+    <span class="tag-ind"><i class="ti ti-user" style="font-size:11px;margin-right:4px;"></i>Reflexión individual</span>
+    <div class="prog" id="prog"></div>
+    <div class="card">
+      <p class="q-n" id="q-num"></p>
+      <p class="q-t" id="q-txt"></p>
+      <textarea id="q-ta" placeholder="Escribe tu respuesta..." oninput="checkAns()"></textarea>
+    </div>
+    <div class="nav">
+      <button class="nbtn" id="back-btn" onclick="goBack()">Cambiar personaje</button>
+      <button class="nbtn pri" id="next-btn" onclick="nextQ()" disabled>Siguiente</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: SYNTHESIS -->
+  <div id="s-synthesis" class="screen">
+    <div class="char-hdr" id="syn-hdr">
+      <div class="char-av" id="syn-av"></div>
+      <div>
+        <p class="char-name" id="syn-name"></p>
+        <p class="char-role" id="syn-role"></p>
+      </div>
+    </div>
+    <p class="slbl">Tu análisis</p>
+    <div id="syn-body"></div>
+    <div class="lock-box">
+      <i class="ti ti-lock" style="font-size:16px;color:var(--text-warn);flex-shrink:0;"></i>
+      <span>Guarda estas reflexiones para ti. Compártelas en la discusión grupal, no antes.</span>
+    </div>
+    <div class="divider"></div>
+    <p style="font-size:13px;color:var(--text-sec);margin:0 0 1rem;line-height:1.7;">Cuando todos estén listos, el facilitador activa la fase grupal. Ahí cruzarán versiones y construirán el análisis colectivo.</p>
+    <button class="sbtn" id="grp-btn" onclick="goToGroup()">Unirme a la fase grupal</button>
+  </div>
+
+  <!-- SCREEN 4: GROUP -->
+  <div id="s-group" class="screen">
+    <span class="badge grp">Fase grupal</span>
+    <h2>Análisis grupal</h2>
+    <p class="sub">El facilitador guía la discusión. Cada pregunta es para el equipo completo.</p>
+    <span class="tag-grp"><i class="ti ti-users" style="font-size:11px;margin-right:4px;"></i>Preguntas del equipo</span>
+    <div id="grp-qs"></div>
+    <div class="commit-wrap">
+      <p class="commit-lbl"><i class="ti ti-check" style="font-size:12px;margin-right:4px;"></i>Compromiso del equipo</p>
+      <p class="commit-sub">Una acción concreta que el equipo toma en los próximos 7 días.</p>
+      <input type="text" placeholder="Escribe el compromiso del equipo...">
+    </div>
+    <div class="concept">
+      <p class="slbl" style="margin-bottom:10px;">Para cerrar</p>
+      <p><strong>Xtreme Ownership sin pensamiento sistémico</strong> se convierte en autoflagelación.</p>
+      <p><strong>Pensamiento sistémico sin Xtreme Ownership</strong> se convierte en análisis eterno sin acción.</p>
+      <p>Los dos juntos: ves el sistema completo, identificas dónde puedes influir tú, y actúas sin esperar que se arregle solo.</p>
+      <div class="divider"></div>
+      <p>¿De qué me estoy haciendo cargo que antes le pasaba a otro?</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const CHARS = [
+    {
+      id: 'escarlata', name: 'Comandante Escarlata', role: 'Líder de la misión', ini: 'CE', acc: '#E24B4A',
+      ver: 'Yo di las instrucciones correctas en el briefing de la mañana. Cada persona sabía su rol. Estaba coordinando una segunda operación en paralelo, pero dejé todo documentado. Si alguien tuvo un problema, debió haberme llamado.',
+      qs: [
+        'Delegaste el control y coordinabas otra operación en paralelo. ¿Qué te llevó a asumir que todo seguía según el plan original?',
+        'Si pudieras volver al momento del briefing, ¿qué harías diferente para mantener ownership de la misión completa?',
+        '¿En qué situación de tu trabajo real actúas como el Comandante Escarlata? ¿Qué consecuencias ha tenido?'
+      ]
+    },
+    {
+      id: 'mostaza', name: 'Mayor Mostaza', role: 'Inteligencia', ini: 'MM', acc: '#BA7517',
+      ver: 'Mi reporte de ubicación era preciso a las 14:00. Nadie me pidió una actualización. Sí noté un movimiento inusual a las 17:00, pero no era concluyente. No quise generar alarma sin datos duros.',
+      qs: [
+        'Detectaste movimiento inusual y decidiste no reportarlo. ¿Cuánta certeza necesitas para escalar una alerta en una situación de riesgo?',
+        '¿En qué momento dejas de ser responsable de una información que decidiste no compartir?',
+        '¿En qué situación de tu trabajo real actúas como el Mayor Mostaza? ¿Qué consecuencias ha tenido?'
+      ]
+    },
+    {
+      id: 'violeta', name: 'Sargento Violeta', role: 'Comunicaciones', ini: 'SV', acc: '#7F77DD',
+      ver: 'Mi equipo principal falló a las 16:30. Usé el canal de respaldo. Avisé a Torres, que estaba cerca. Asumí que él lo escalaría. Yo tenía que mantenerme en posición.',
+      qs: [
+        'Resolviste el problema técnico y asumiste que otro lo reportaría. ¿Asumir que alguien más escala una información es lo mismo que escalarlo tú?',
+        '¿Qué diferencia hay entre resolver tu parte del problema y hacerte cargo del impacto que ese problema tiene en los demás?',
+        '¿En qué situación de tu trabajo real actúas como el Sargento Violeta? ¿Qué consecuencias ha tenido?'
+      ]
+    },
+    {
+      id: 'verde', name: 'Capitán Verde', role: 'Equipo de campo', ini: 'CV', acc: '#3B6D11',
+      ver: 'Vega me dijo algo sobre el canal pero estaba gestionando el perímetro. Escuché la mitad. Cambié la ruta de acceso porque vi actividad sospechosa. Tomé una decisión táctica. Para eso me entrenaron.',
+      qs: [
+        'Cambiaste la ruta sin informar al mando porque era una decisión táctica. ¿Cuándo una decisión individual deja de serlo y se convierte en un problema del equipo?',
+        '¿Qué habrías necesitado para informar ese cambio, aunque fuera en 30 segundos?',
+        '¿En qué situación de tu trabajo real actúas como el Capitán Verde? ¿Qué consecuencias ha tenido?'
+      ]
+    },
+    {
+      id: 'carmesi', name: 'Teniente Carmesí', role: 'Logística', ini: 'TC', acc: '#993556',
+      ver: 'Los vehículos estaban listos a las 19:00 como se acordó. A las 20:15 recibí un mensaje pidiendo adelantar a las 21:00. No tenía autorización del Comandante Escarlata para cambiar el protocolo. Esperé confirmación. Nunca llegó.',
+      qs: [
+        'Seguiste el protocolo estrictamente mientras la situación en campo había cambiado. ¿Cuándo el protocolo te protege y cuándo te detiene?',
+        '¿Qué estabas protegiendo al no actuar sin autorización? ¿Valió la pena en este caso?',
+        '¿En qué situación de tu trabajo real actúas como el Teniente Carmesí? ¿Qué consecuencias ha tenido?'
+      ]
+    },
+    {
+      id: 'indigo', name: 'Enlace Índigo', role: 'Cuartel General', ini: 'EI', acc: '#185FA5',
+      ver: 'A las 18:45 recibí una alerta de movimiento en la zona. La clasifiqué como nivel bajo porque el sistema automático así lo indicó. No la revisé manualmente. Tenía otras 4 alertas activas esa noche.',
+      qs: [
+        'Delegaste la clasificación de la alerta al sistema automático. ¿Cuándo una herramienta toma decisiones que deberías tomar tú?',
+        'Tenías 4 alertas activas esa noche. ¿Cómo decides cuándo revisar manualmente y cuándo confiar en el sistema?',
+        '¿En qué situación de tu trabajo real actúas como el Enlace Índigo? ¿Qué consecuencias ha tenido?'
+      ]
+    }
+  ];
+
+  const GQS = [
+    '¿En qué momento exacto se perdió el Ownership? ¿Quién pudo haberlo tomado?',
+    '¿Qué parte del proceso hizo que nadie actuara?',
+    '¿Qué habría hecho diferente alguien con Xtreme Ownership?',
+    '¿En qué momento los procesos estrictos son una guía y cuándo un stopper?',
+    '¿Cuál es la diferencia entre hacerse cargo y asumir la culpa? ¿Tu equipo la distingue hoy?'
+  ];
+
+  let st = { char: null, q: 0, ans: ['', '', ''] };
+
+  function goTo(id) {
+    document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+    document.getElementById(id).style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function buildGrid() {
+    const g = document.getElementById('cgrid');
+    CHARS.forEach(c => {
+      const b = document.createElement('div');
+      b.className = 'cbtn';
+      b.id = 'cb-' + c.id;
+      b.onclick = () => selChar(c.id);
+      b.innerHTML = `<div class="cav" style="background:${c.acc}25;color:${c.acc};">${c.ini}</div><div class="cname">${c.name}</div><div class="crole">${c.role}</div>`;
+      g.appendChild(b);
+    });
+  }
+
+  function selChar(id) {
+    st.char = CHARS.find(c => c.id === id);
+    document.querySelectorAll('.cbtn').forEach(b => {
+      b.style.borderColor = '';
+      b.style.borderWidth = '';
+      b.style.background = '';
+    });
+    const b = document.getElementById('cb-' + id);
+    b.style.borderColor = st.char.acc;
+    b.style.borderWidth = '1.5px';
+    b.style.background = st.char.acc + '12';
+    const sb = document.getElementById('sbtn');
+    sb.disabled = false;
+    sb.textContent = 'Entrar como ' + st.char.name;
+    sb.style.background = st.char.acc;
+    sb.style.color = '#fff';
+  }
+
+  function startMission() {
+    if (!st.char) return;
+    st.q = 0;
+    st.ans = ['', '', ''];
+    buildInd();
+    goTo('s-individual');
+  }
+
+  function buildInd() {
+    const c = st.char;
+    const av = document.getElementById('ind-av');
+    av.style.background = c.acc;
+    av.textContent = c.ini;
+    document.getElementById('ind-name').textContent = c.name;
+    document.getElementById('ind-role').textContent = c.role;
+    document.getElementById('ind-role').style.color = c.acc;
+    const vb = document.getElementById('ver-box');
+    vb.style.borderLeftColor = c.acc;
+    document.getElementById('ver-lbl').textContent = 'Informe confidencial';
+    document.getElementById('ver-lbl').style.color = c.acc;
+    document.getElementById('ver-txt').textContent = '"' + c.ver + '"';
+    buildProg();
+    loadQ();
+  }
+
+  function buildProg() {
+    const p = document.getElementById('prog');
+    p.innerHTML = '';
+    for (let i = 0; i < 3; i++) {
+      const s = document.createElement('div');
+      s.className = 'prog-s';
+      s.style.background = i < st.q ? st.char.acc : i === st.q ? st.char.acc + '66' : 'var(--border)';
+      p.appendChild(s);
+    }
+  }
+
+  function loadQ() {
+    const c = st.char;
+    document.getElementById('q-num').textContent = 'Pregunta ' + (st.q + 1) + ' de 3';
+    document.getElementById('q-txt').textContent = c.qs[st.q];
+    const ta = document.getElementById('q-ta');
+    ta.value = st.ans[st.q];
+    const nb = document.getElementById('next-btn');
+    nb.style.background = c.acc;
+    nb.textContent = st.q < 2 ? 'Siguiente' : 'Ver mi síntesis';
+    nb.disabled = ta.value.trim().length === 0;
+    document.getElementById('back-btn').textContent = st.q === 0 ? 'Cambiar personaje' : 'Anterior';
+  }
+
+  function checkAns() {
+    st.ans[st.q] = document.getElementById('q-ta').value;
+    document.getElementById('next-btn').disabled = st.ans[st.q].trim().length === 0;
+  }
+
+  function nextQ() {
+    st.ans[st.q] = document.getElementById('q-ta').value;
+    if (st.q < 2) {
+      st.q++;
+      buildProg();
+      loadQ();
+    } else {
+      buildSyn();
+      goTo('s-synthesis');
+    }
+  }
+
+  function goBack() {
+    st.ans[st.q] = document.getElementById('q-ta').value;
+    if (st.q === 0) {
+      goTo('s-briefing');
+    } else {
+      st.q--;
+      buildProg();
+      loadQ();
+    }
+  }
+
+  function buildSyn() {
+    const c = st.char;
+    const av = document.getElementById('syn-av');
+    av.style.background = c.acc;
+    av.textContent = c.ini;
+    document.getElementById('syn-name').textContent = c.name;
+    document.getElementById('syn-role').textContent = c.role;
+    document.getElementById('syn-role').style.color = c.acc;
+    const gb = document.getElementById('grp-btn');
+    gb.style.background = c.acc;
+    gb.style.color = '#fff';
+    const body = document.getElementById('syn-body');
+    body.innerHTML = '';
+    c.qs.forEach((q, i) => {
+      const d = document.createElement('div');
+      d.className = 'ans-card';
+      d.innerHTML = `<p class="ans-ql">${q}</p><p class="ans-t">${st.ans[i] || '<em style="color:var(--text-ter)">Sin respuesta</em>'}</p>`;
+      body.appendChild(d);
+    });
+  }
+
+  function goToGroup() {
+    buildGroup();
+    goTo('s-group');
+  }
+
+  function buildGroup() {
+    const c = document.getElementById('grp-qs');
+    c.innerHTML = '';
+    GQS.forEach((q, i) => {
+      const d = document.createElement('div');
+      d.className = 'card';
+      d.innerHTML = `<div class="gq"><span class="gq-n">0${i + 1}</span><span class="gq-t">${q}</span></div>`;
+      c.appendChild(d);
+    });
+  }
+
+  buildGrid();
+  document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+  document.getElementById('s-briefing').style.display = 'block';
+</script>
+</body>
+</html>
